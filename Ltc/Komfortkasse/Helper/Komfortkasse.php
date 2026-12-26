@@ -8,7 +8,7 @@ require_once 'Komfortkasse_Order.php';
  */
 class Komfortkasse
 {
-    const PLUGIN_VER = '1.9.6';
+    const PLUGIN_VER = '1.10.0';
     const MAXLEN_SSL = 117;
 
 
@@ -74,7 +74,12 @@ class Komfortkasse
                 $o = $o . Komfortkasse::kk_csv($id);
             }
 
-            return Komfortkasse_Config::output(Komfortkasse::kkencrypt($o));
+            $cry = Komfortkasse::kkencrypt($o);
+            if ($cry === false) {
+                return Komfortkasse_Config::output(Komfortkasse::kkcrypterror());
+            } else {
+                return Komfortkasse_Config::output($cry);
+            }
         } else {
             $o = '';
             $ex = explode(';', $param);
@@ -85,7 +90,7 @@ class Komfortkasse
                     $order = Komfortkasse_Order::getRefund($id);
                 } else {
                     $order = Komfortkasse_Order::getOrder($id);
-                    if ($order['payment_method'])
+                    if ($order && !empty($order['payment_method']))
                         $order['type'] = self::getOrderType($order);
                 }
 
@@ -139,39 +144,33 @@ class Komfortkasse
      */
     public static function init()
     {
-        $ret = '';
+        $ret = 'connection:connectionsuccess|accesskey:';
 
-        $ret .= 'connection:connectionsuccess|';
-
-        $ret .= 'accesskey:';
-        // Set access code.
         $hashed = call_user_func('md5', Komfortkasse_Config::getRequestParameter('accesscode'));
-        $current = Komfortkasse_Config::getConfig(Komfortkasse_Config::accesscode);
-        if ($current != '' && $current !== 'undefined' && $current != $hashed) {
-            $ret .= ('Access Code already set! Shop ' . $current . ', given (hash) ' . $hashed);
-            return Komfortkasse_Config::output($ret);
-        }
-
-        if ($hashed != Komfortkasse_Config::getRequestParameter('accesscode_hash')) {
-            $ret .= ('MD5 Hashes do not match! Shop ' . $hashed . ' given ' . Komfortkasse_Config::getRequestParameter('accesscode_hash'));
-            return Komfortkasse_Config::output($ret);
-        }
-
-        Komfortkasse_Config::setConfig(Komfortkasse_Config::accesscode, $hashed);
-        $ret .= ('accesskeysuccess|');
-
-        $ret .= ('apikey:');
-        // Set API key.
         $apikey = Komfortkasse_Config::getRequestParameter('apikey');
-        if (Komfortkasse_Config::getConfig(Komfortkasse_Config::apikey) != '' && Komfortkasse_Config::getConfig(Komfortkasse_Config::apikey) !== 'undefined' && Komfortkasse_Config::getConfig(Komfortkasse_Config::apikey) !== $apikey) {
-            $ret .= ('API Key already set! Shop ' . Komfortkasse_Config::getConfig(Komfortkasse_Config::apikey) . ', given ' . $apikey);
-            return Komfortkasse_Config::output($ret);
+        $token = Komfortkasse_Config::getRequestParameter('pairingtoken');
+
+        // All checks come before anything is stored.
+        if ($token !== '') {
+            $error = Komfortkasse_Config::isPairingTokenValid($token) ? null : 'Pairing token invalid or expired!';
+        } else {
+            $error = self::checkInitWithoutToken($hashed);
+        }
+        if ($error === null && !Komfortkasse_Config::hashEquals($hashed, Komfortkasse_Config::getRequestParameter('accesscode_hash'))) {
+            $error = 'MD5 Hashes do not match!';
+        }
+        if ($error === null && $token === '') {
+            $current = Komfortkasse_Config::getConfig(Komfortkasse_Config::apikey);
+            if (Komfortkasse_Config::hasValue($current) && !Komfortkasse_Config::hashEquals($current, $apikey)) {
+                $error = 'accesskeysuccess|apikey:API Key already set!';
+            }
+        }
+        if ($error !== null) {
+            return Komfortkasse_Config::output($ret . $error);
         }
 
-        Komfortkasse_Config::setConfig(Komfortkasse_Config::apikey, $apikey);
-        $ret .= ('apikeysuccess|');
-
-        $ret .= ('encryption:');
+        $values = array (Komfortkasse_Config::accesscode => $hashed,Komfortkasse_Config::apikey => $apikey
+        );
         $encryptionstring = null;
         // Look for openssl encryption.
 
@@ -179,16 +178,15 @@ class Komfortkasse
 
             // Look for public&privatekey encryption.
             $kpriv = Komfortkasse_Config::getRequestParameter('privateKey');
-            $kpub = Komfortkasse_Config::getRequestParameter('publicKey');
-            Komfortkasse_Config::setConfig(Komfortkasse_Config::privatekey, $kpriv);
-            Komfortkasse_Config::setConfig(Komfortkasse_Config::publickey, $kpub);
+            $values [Komfortkasse_Config::privatekey] = $kpriv;
+            $values [Komfortkasse_Config::publickey] = Komfortkasse_Config::getRequestParameter('publicKey');
 
             // Try with rsa.
             $crypttest = Komfortkasse_Config::getRequestParameter('testSSLEnc');
-            $decrypt = Komfortkasse::kkdecrypt($crypttest, 'openssl');
+            $decrypt = Komfortkasse::kkdecrypt($crypttest, 'openssl', $kpriv);
             if ($decrypt === 'Can you hear me?') {
                 $encryptionstring = 'openssl#' . OPENSSL_VERSION_TEXT . '#' . OPENSSL_VERSION_NUMBER . '|';
-                Komfortkasse_Config::setConfig(Komfortkasse_Config::encryption, 'openssl');
+                $values [Komfortkasse_Config::encryption] = 'openssl';
             }
         }
 
@@ -199,7 +197,7 @@ class Komfortkasse
             $decrypt = Komfortkasse::kkdecrypt($crypttest, 'base64');
             if ($decrypt === 'Can you hear me?') {
                 $encryptionstring = 'base64|';
-                Komfortkasse_Config::setConfig(Komfortkasse_Config::encryption, 'base64');
+                $values [Komfortkasse_Config::encryption] = 'base64';
             }
         }
 
@@ -207,7 +205,18 @@ class Komfortkasse
             $encryptionstring = 'ERROR:no encryption possible|';
         }
 
-        $ret .= ($encryptionstring);
+        if (!Komfortkasse_Config::saveConnection($values, $token)) {
+            // used by another request in the meantime
+            return Komfortkasse_Config::output($ret . 'Pairing token invalid or expired!');
+        }
+
+        $ret .= 'accesskeysuccess|';
+        if ($token !== '') {
+            // proves to Komfortkasse that the token has been checked (older versions ignore it)
+            $ret .= 'pairingtoken:pairingtokensuccess|';
+        }
+        $ret .= 'apikey:apikeysuccess|';
+        $ret .= 'encryption:' . $encryptionstring;
 
         $ret .= ('decryptiontest:');
         $decrypt = Komfortkasse::kkdecrypt($crypttest, Komfortkasse_Config::getConfig(Komfortkasse_Config::encryption));
@@ -229,6 +238,32 @@ class Komfortkasse
     }
 
  // end init()
+
+
+    /**
+     * Check a call of init without a pairing token: only the stored access code is accepted.
+     *
+     * @param string $hashed Hashed access code
+     *
+     * @return string|null error message, null if the call is allowed
+     */
+    private static function checkInitWithoutToken($hashed)
+    {
+        if (!Komfortkasse_Config::hasAccessCode()) {
+            return 'Pairing token missing!';
+        }
+
+        // The code of a single store view must not replace a different one in the default scope.
+        $current = Komfortkasse_Config::getConfig(Komfortkasse_Config::accesscode);
+        if (!Komfortkasse_Config::hasValue($current) || !Komfortkasse_Config::hashEquals($current, $hashed) || Komfortkasse_Config::hasOtherDefaultAccessCode($hashed)) {
+            return 'Access Code already set!';
+        }
+
+        return null;
+
+    }
+
+ // end checkInitWithoutToken()
 
 
     /**
@@ -404,6 +439,12 @@ class Komfortkasse
             Komfortkasse_Config::log('notifyorder END: order config not active');
             return;
         }
+        $hash = Komfortkasse_Config::getConfig(Komfortkasse_Config::accesscode, $order);
+        $apikey = Komfortkasse_Config::getConfig(Komfortkasse_Config::apikey, $order);
+        if (!Komfortkasse_Config::hasValue($hash) || !Komfortkasse_Config::hasValue($apikey)) {
+            Komfortkasse_Config::log('notifyorder END: shop not connected');
+            return;
+        }
         // See if order is relevant.
         if (!self::isOpen($order)) {
             Komfortkasse_Config::log('notifyorder END: order not open (1)');
@@ -425,16 +466,17 @@ class Komfortkasse
         $queryRaw = http_build_query($order);
 
         $queryEnc = Komfortkasse::kkencrypt($queryRaw);
-        if ($queryEnc === false) {
+        if (!is_string($queryEnc) || $queryEnc === '') {
+            // never send the API key and the access code hash without data
             Komfortkasse_Config::log('notifyorder END: encryption failed');
             return;
         }
 
-        $query = http_build_query(array ('q' => $queryEnc,'hash' => Komfortkasse_Config::getConfig(Komfortkasse_Config::accesscode, $order),'key' => Komfortkasse_Config::getConfig(Komfortkasse_Config::apikey, $order)
+        $query = http_build_query(array ('q' => $queryEnc,'hash' => $hash,'key' => $apikey
         ));
 
         // no redirects: a 307/308 would resend the POST body (incl. API key) elsewhere
-        $contextData = array ('method' => 'POST','timeout' => 2,'follow_location' => 0,'header' => "Connection: close\r\n" . 'Content-Length: ' . strlen($query) . "\r\n",'content' => $query
+        $contextData = array ('method' => 'POST','timeout' => 2,'follow_location' => 0,'header' => "Connection: close\r\nContent-Type: application/x-www-form-urlencoded\r\n" . 'Content-Length: ' . strlen($query) . "\r\n",'content' => $query
         );
 
         $sslData = array ('verify_peer' => true,'verify_peer_name' => true,'peer_name' => 'ssl.komfortkasse.eu'
@@ -536,11 +578,7 @@ class Komfortkasse
         if (!$ac || $stored === '') {
             return false;
         }
-        $hashed = call_user_func('md5', $ac);
-        if (function_exists('hash_equals')) {
-            return hash_equals($stored, $hashed);
-        }
-        return $hashed === $stored;
+        return Komfortkasse_Config::hashEquals($stored, call_user_func('md5', $ac));
 
     }
 
@@ -698,7 +736,10 @@ class Komfortkasse
             $ret = $ret . "\n" . Komfortkasse::mybase64_encode($encrypted);
         } while ($s);
 
-        openssl_free_key($key);
+        // PHP 8 frees the key itself, the function is deprecated there
+        if (PHP_VERSION_ID < 80000) {
+            openssl_free_key($key);
+        }
         return $ret;
 
     }
@@ -734,7 +775,10 @@ class Komfortkasse
             }
         }
 
-        openssl_free_key($key);
+        // PHP 8 frees the key itself, the function is deprecated there
+        if (PHP_VERSION_ID < 80000) {
+            openssl_free_key($key);
+        }
         return $ret;
 
     }

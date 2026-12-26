@@ -15,6 +15,16 @@
           <show_in_website>1</show_in_website>
           <show_in_store>1</show_in_store>
           <fields>
+            <connect translate="label comment" module="Ltc_Komfortkasse">
+              <label>Connection</label>
+              <frontend_type>text</frontend_type>
+              <frontend_model>Ltc_Komfortkasse/adminhtml_system_config_connect</frontend_model>
+              <sort_order>5</sort_order>
+              <show_in_default>1</show_in_default>
+              <show_in_website>0</show_in_website>
+              <show_in_store>0</show_in_store>
+              <comment>You log in to Komfortkasse and confirm the connection. Komfortkasse then fills in the connection fields at the end of this section.</comment>
+            </connect>
             <activate_export translate="label">
               <label>Export Orders</label>
               <frontend_type>select</frontend_type>
@@ -245,51 +255,57 @@
             <encryption translate="label">
               <label>Encryption</label>
               <frontend_type>text</frontend_type>
-              <!-- 
-              <frontend_type>select</frontend_type>
-              <source_model>ltc_komfortkasse/encryptionoptions</source_model>
-               -->
+              <frontend_model>Ltc_Komfortkasse/adminhtml_system_config_connectionfield</frontend_model>
+              <backend_model>Ltc_Komfortkasse/config_connection</backend_model>
               <sort_order>1000</sort_order>
               <show_in_default>1</show_in_default>
               <show_in_website>1</show_in_website>
               <show_in_store>1</show_in_store>
-              <comment>Encryption technology. Do not change!</comment>
+              <comment>Encryption technology. Set when connecting. Read-only.</comment>
             </encryption>
             <accesscode translate="label">
               <label>Access code</label>
               <frontend_type>text</frontend_type>
+              <frontend_model>Ltc_Komfortkasse/adminhtml_system_config_connectionfield</frontend_model>
+              <backend_model>Ltc_Komfortkasse/config_connection</backend_model>
               <sort_order>1010</sort_order>
               <show_in_default>1</show_in_default>
               <show_in_website>1</show_in_website>
               <show_in_store>1</show_in_store>
-              <comment>Encrypted access code. Do not change!</comment>
+              <comment>Encrypted access code. Set when connecting. Read-only.</comment>
             </accesscode>
             <apikey translate="label">
               <label>API key</label>
               <frontend_type>text</frontend_type>
+              <frontend_model>Ltc_Komfortkasse/adminhtml_system_config_connectionfield</frontend_model>
+              <backend_model>Ltc_Komfortkasse/config_connection</backend_model>
               <sort_order>1020</sort_order>
               <show_in_default>1</show_in_default>
               <show_in_website>1</show_in_website>
               <show_in_store>1</show_in_store>
-              <comment>API key. Do not change!</comment>
+              <comment>API key. Set when connecting. Read-only.</comment>
             </apikey>            
             <publickey translate="label">
               <label>Secret Key 1</label>
               <frontend_type>text</frontend_type>
+              <frontend_model>Ltc_Komfortkasse/adminhtml_system_config_connectionfield</frontend_model>
+              <backend_model>Ltc_Komfortkasse/config_connection</backend_model>
               <sort_order>1030</sort_order>
               <show_in_default>1</show_in_default>
               <show_in_website>1</show_in_website>
               <show_in_store>1</show_in_store>
-              <comment>Key for encrypting/decrypting data. Do not change!</comment>
+              <comment>Key for encrypting/decrypting data. Set when connecting. Read-only.</comment>
             </publickey>
             <privatekey translate="label">
               <label>Secret Key 2</label>
               <frontend_type>text</frontend_type>
+              <frontend_model>Ltc_Komfortkasse/adminhtml_system_config_connectionfield</frontend_model>
+              <backend_model>Ltc_Komfortkasse/config_connection</backend_model>
               <sort_order>1040</sort_order>
               <show_in_default>1</show_in_default>
               <show_in_website>1</show_in_website>
               <show_in_store>1</show_in_store>
-              <comment>Key for encrypting/decrypting data. Do not change!</comment>
+              <comment>Key for encrypting/decrypting data. Set when connecting. Read-only.</comment>
               <disabled>true</disabled>
             </privatekey>
           </fields>

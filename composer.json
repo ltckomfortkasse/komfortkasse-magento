@@ -22,7 +22,7 @@
       "email": "support@komfortkasse.eu",
       "source": "https://github.com/ltckomfortkasse/komfortkasse-magento"
   },
-  "version": "1.9.6",
+  "version": "1.10.0",
   "require": {
   },
   "repositories":[     
@@ -37,7 +37,8 @@
    "extra":{
    		"map":[
    			["Ltc_Komfortkasse.xml", "app/etc/modules/Ltc_Komfortkasse.xml"],
-			["Ltc/Komfortkasse", "app/code/community/Ltc/Komfortkasse"]
+			["Ltc/Komfortkasse", "app/code/community/Ltc/Komfortkasse"],
+			["locale/de_DE/Ltc_Komfortkasse.csv", "app/locale/de_DE/Ltc_Komfortkasse.csv"]
 		]
    }    
 }

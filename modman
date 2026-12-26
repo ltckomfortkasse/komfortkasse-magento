@@ -1,2 +1,3 @@
 Ltc_Komfortkasse.xml app/etc/modules/Ltc_Komfortkasse.xml
 Ltc/Komfortkasse app/code/community/Ltc/Komfortkasse
+locale/de_DE/Ltc_Komfortkasse.csv app/locale/de_DE/Ltc_Komfortkasse.csv

@@ -9,6 +9,22 @@ class Ltc_Komfortkasse_MainController extends Mage_Core_Controller_Front_Action
 
 
     /**
+     * All answers are plain text, never HTML (readinvoicepdf sets its own type).
+     *
+     * @return Ltc_Komfortkasse_MainController
+     */
+    public function preDispatch()
+    {
+        parent::preDispatch();
+        $this->getResponse()->setHeader('Content-Type', 'text/plain; charset=utf-8', true)->setHeader('X-Content-Type-Options', 'nosniff', true);
+        return $this;
+
+    }
+
+ // end preDispatch()
+
+
+    /**
      * Init.
      *
      * @return void

@@ -3,10 +3,15 @@
 <config>
   <modules>
     <Ltc_Komfortkasse>
-      <version>1.9.6</version>
+      <version>1.10.0</version>
     </Ltc_Komfortkasse>
   </modules>
   <global>
+    <blocks>
+      <Ltc_Komfortkasse>
+        <class>Ltc_Komfortkasse_Block</class>
+      </Ltc_Komfortkasse>
+    </blocks>
     <helpers>
       <Ltc_Komfortkasse>
         <class>Ltc_Komfortkasse_Helper</class>
@@ -78,4 +83,32 @@
       </Ltc_Komfortkasse>
     </routers>
   </frontend>
+  <admin>
+    <routers>
+      <adminhtml>
+        <args>
+          <modules>
+            <Ltc_Komfortkasse after="Mage_Adminhtml">Ltc_Komfortkasse_Adminhtml</Ltc_Komfortkasse>
+          </modules>
+        </args>
+      </adminhtml>
+    </routers>
+  </admin>
+  <adminhtml>
+    <translate>
+      <modules>
+        <Ltc_Komfortkasse>
+          <files>
+            <default>Ltc_Komfortkasse.csv</default>
+          </files>
+        </Ltc_Komfortkasse>
+      </modules>
+    </translate>
+    <!-- OpenMage only: allows the form to Komfortkasse if "CSP protection Admin" is enforced -->
+    <csp>
+      <form-action>
+        <komfortkasse>https://ssl.komfortkasse.eu</komfortkasse>
+      </form-action>
+    </csp>
+  </adminhtml>
 </config>

@@ -120,6 +120,22 @@ class Ltc_Komfortkasse_Helper_Data extends Mage_Core_Helper_Abstract
     }
 
  // end notifyorder()
+
+
+    /**
+     * Read Config.
+     *
+     * @return string|null
+     */
+    public function readconfig()
+    {
+        return Komfortkasse::readconfig();
+
+    }
+
+ // end readconfig()
+
+
     public function readinvoicepdf()
     {
         return Komfortkasse::readinvoicepdf();
